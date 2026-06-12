@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}{{ uni.name | title }} — UniGuide Kenya{% endblock %}
+
+{% block content %}
+<div class="uni-hero">
+    <div class="breadcrumb"><a href="/universities">Universities</a> › {{ uni.name | title }}</div>
+    <h1>{{ uni.name | title }}</h1>
+    <div class="uni-badges">
+        <span class="badge {{ 'badge-public' if uni.ownership == 'Public' else 'badge-private' }}">{{ uni.ownership }}</span>
+        <span class="badge badge-accredited">✅ CUE Chartered</span>
+    </div>
+    {% if uni.website %}<a href="{{ uni.website }}" target="_blank" class="uni-website">🌐 {{ uni.website }}</a>{% endif %}
+    {% if uni.email or uni.phone %}
+    <div class="uni-contact">
+        {% if uni.email %}<span>✉ {{ uni.email }}</span>{% endif %}
+        {% if uni.phone %}<span>📞 {{ uni.phone }}</span>{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="uni-stats">
+        <div class="uni-stat">
+            <span class="uni-stat-num">{{ total_programmes }}</span>
+            <span class="uni-stat-label">Programmes</span>
+        </div>
+        <div class="uni-stat">
+            <span class="uni-stat-num">{{ locations | length }}</span>
+            <span class="uni-stat-label">Campuses</span>
+        </div>
+        <div class="uni-stat">
+            <span class="uni-stat-num">{{ facilities | length }}</span>
+            <span class="uni-stat-label">Facilities</span>
+        </div>
+    </div>
+</div>
+
+<div class="uni-body">
+    <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('programmes', this)">📚 Programmes</button>
+    <button class="tab-btn" onclick="showTab('locations', this)">📍 Locations</button>
+    <button class="tab-btn" onclick="showTab('facilities', this)">🏛 Facilities</button>
+    <button class="tab-btn" onclick="showTab('map', this)">🗺 Map & Distance</button>
+</div>
+
+    <div id="programmes" class="tab-panel active">
+        {% if by_type %}
+            {% for prog_type, progs in by_type.items() %}
+            <div class="prog-section">
+                <h3>{{ prog_type }} <span class="count">{{ progs|length }}</span></h3>
+                <div class="prog-grid">
+                    {% for p in progs %}
+                    <div class="prog-card">
+                        <span class="prog-card-name">{{ p.programme_name }}</span>
+                        <span class="prog-card-year">{{ p.year_approved }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="empty-tab">No programmes found.</p>
+        {% endif %}
+    </div>
+
+    <div id="locations" class="tab-panel">
+        {% if locations %}
+        <div class="info-grid">
+            {% for loc in locations %}
+            <div class="info-card">
+                <span class="info-icon">📍</span>
+                <div>
+                    <strong>{{ loc.campus_name }}</strong>
+                    {% if loc.city %}<span>{{ loc.city }}</span>{% endif %}
+                    {% if loc.county %}<span>{{ loc.county }}</span>{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-tab">No location data available yet.</p>
+        {% endif %}
+    </div>
+
+    <div id="facilities" class="tab-panel">
+        {% if facilities %}
+        <div class="info-grid">
+            {% for fac in facilities %}
+            <div class="info-card">
+                <span class="info-icon">🏛</span>
+                <div>
+                    <strong>{{ fac.facility_name }}</strong>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-tab">No facilities data available yet.</p>
+        {% endif %}    
+    </div>
+
+    <div id="map" class="tab-panel">
+        {% if uni.latitude and uni.longitude %}
+        <div class="map-container">
+
+            <div class="distance-box">
+                <h3>📍 Calculate Distance to {{ uni.name | title }}</h3>
+                <p>Enter your location to find out how far this university is from you.</p>
+                <div class="distance-form">
+                    <input
+                        type="text"
+                        id="origin-input"
+                        placeholder="e.g. Bungoma Town, Nakuru, Kisumu..."
+                        class="distance-input"
+                    >
+                    <button onclick="calculateDistance()" class="distance-btn">
+                        Get Distance
+                    </button>
+                </div>
+                <div id="distance-result" class="distance-result"></div>
+            </div>
+
+            <div id="university-map" class="map-frame"></div>
+
+        </div>
+        {% else %}
+        <div class="empty-tab">
+            <p>Map not available for this university yet.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// ── Tab switching ─────────────────────────────────────────────
+function showTab(name, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(name).classList.add('active');
+    btn.classList.add('active');
+
+    // Initialize map when tab is opened
+    if (name === 'map' && !window.mapInitialized) {
+        initMap();
+        window.mapInitialized = true;
+    }
+}
+
+// ── Map setup ─────────────────────────────────────────────────
+const UNI_LAT  = {uni:latitude };
+const UNI_LNG  = { uni:longitude };
+const UNI_NAME = "{{ uni.name | title }}";
+
+let map, marker, directionsService, directionsRenderer;
+
+function initMap() {
+    const position = { lat: UNI_LAT, lng: UNI_LNG };
+
+    map = new google.maps.Map(document.getElementById("university-map"), {
+        zoom: 15,
+        center: position,
+        mapTypeControl: false,
+        streetViewControl: false,
+        styles: [
+            { featureType: "poi.school", elementType: "geometry", stylers: [{ color: "#1a4731" }] }
+        ]
+    });
+
+    marker = new google.maps.Marker({
+        position: position,
+        map: map,
+        title: UNI_NAME,
+        icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 12,
+            fillColor: "#1a4731",
+            fillOpacity: 1,
+            strokeColor: "#c9a84c",
+            strokeWeight: 3
+        }
+    });
+
+    const infoWindow = new google.maps.InfoWindow({
+        content: `
+            <div style="font-family:'DM Sans',sans-serif;padding:0.5rem;">
+                <strong style="color:#1a4731;">${UNI_NAME}</strong><br>
+                <small style="color:#78716c;">Chartered University · Kenya</small>
+            </div>
+        `
+    });
+
+    marker.addListener("click", () => infoWindow.open(map, marker));
+    infoWindow.open(map, marker);
+
+    directionsService  = new google.maps.DirectionsService();
+    directionsRenderer = new google.maps.DirectionsRenderer({
+        map: map,
+        suppressMarkers: false,
+        polylineOptions: { strokeColor: "#c9a84c", strokeWeight: 5 }
+    });
+}
+
+// ── Distance calculator ───────────────────────────────────────
+function calculateDistance() {
+    const origin = document.getElementById("origin-input").value.trim();
+    const resultBox = document.getElementById("distance-result");
+
+    if (!origin) {
+        resultBox.innerHTML = `<span class="dist-error">Please enter your location.</span>`;
+        return;
+    }
+
+    resultBox.innerHTML = `<span class="dist-loading">⏳ Calculating...</span>`;
+
+    const destination = { lat: UNI_LAT, lng: UNI_LNG };
+
+    directionsService.route({
+        origin: origin + ", Kenya",
+        destination: destination,
+        travelMode: google.maps.TravelMode.DRIVING
+    }, (result, status) => {
+        if (status === "OK") {
+            const leg = result.routes[0].legs[0];
+            directionsRenderer.setDirections(result);
+            resultBox.innerHTML = `
+                <div class="dist-success">
+                    <div class="dist-item">
+                        <span class="dist-icon">📏</span>
+                        <div>
+                            <span class="dist-label">Distance</span>
+                            <span class="dist-value">${leg.distance.text}</span>
+                        </div>
+                    </div>
+                    <div class="dist-item">
+                        <span class="dist-icon">🕐</span>
+                        <div>
+                            <span class="dist-label">Driving Time</span>
+                            <span class="dist-value">${leg.duration.text}</span>
+                        </div>
+                    </div>
+                    <div class="dist-item">
+                        <span class="dist-icon">🚗</span>
+                        <div>
+                            <span class="dist-label">From</span>
+                            <span class="dist-value">${leg.start_address}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else if (status === "NOT_FOUND" || status === "ZERO_RESULTS") {
+            resultBox.innerHTML = `<span class="dist-error">Location not found. Try being more specific, e.g. "Bungoma Town, Kenya".</span>`;
+        } else {
+            resultBox.innerHTML = `<span class="dist-error">Could not calculate route. Please try again.</span>`;
+        }
+    });
+}
+
+// Allow pressing Enter in the input
+document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("origin-input");
+    if (input) {
+        input.addEventListener("keydown", e => {
+            if (e.key === "Enter") calculateDistance();
+        });
+    }
+});
+</script>
+
+<!-- Load Google Maps -->
+<script src="https://maps.googleapis.com/maps/api/js?key={{ api_key }}&callback=Function.prototype" async defer></script>
+{% endblock %}

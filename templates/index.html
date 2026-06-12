@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}UniGuide Kenya — Find Your University{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-content">
+        <div class="hero-badge">🇰🇪 Kenya's University Guide</div>
+        <h1>Find the right <em>university for you</em></h1>
+        <p>Search programmes, campuses and facilities across all chartered universities in Kenya.</p>
+
+        <form class="search-form" action="/search" method="GET">
+            <div class="search-box">
+                <input type="text" name="q" placeholder="Search by programme or university..." class="search-input">
+                <button type="submit" class="search-btn">Search</button>
+            </div>
+            <div class="search-filters">
+                <select name="ownership" class="filter-select">
+                    <option value="">All Universities</option>
+                    <option value="Public">Public Only</option>
+                    <option value="Private">Private Only</option>
+                </select>
+                <select name="type" class="filter-select">
+                    <option value="">All Levels</option>
+                    <option value="Undergraduate">Undergraduate</option>
+                    <option value="Masters">Masters</option>
+                    <option value="PhD">PhD</option>
+                    <option value="Postgraduate Diploma">Postgraduate Diploma</option>
+                    <option value="Diploma">Diploma</option>
+                </select>
+            </div>
+        </form>
+
+        <div class="quick-links">
+            <span>Try:</span>
+            <a href="/search?q=Medicine">Medicine</a>
+            <a href="/search?q=Law">Law</a>
+            <a href="/search?q=Nursing">Nursing</a>
+            <a href="/search?q=Engineering">Engineering</a>
+            <a href="/search?q=Data+Science">Data Science</a>
+        </div>
+    </div>
+</section>
+
+<section class="stats">
+    <div class="stat">
+        <span class="stat-num">{{ stats.universities }}</span>
+        <span class="stat-label">Universities</span>
+    </div>
+    <div class="stat">
+        <span class="stat-num">{{ "{:,}".format(stats.programmes) }}</span>
+        <span class="stat-label">Programmes</span>
+    </div>
+    <div class="stat">
+        <span class="stat-num">{{ stats.locations }}</span>
+        <span class="stat-label">Campuses</span>
+    </div>
+    <div class="stat">
+        <span class="stat-num">{{ stats.facilities }}</span>
+        <span class="stat-label">Facilities</span>
+    </div>
+</section>
+
+<section class="features">
+    <div class="feature">
+        <div class="feature-icon">📚</div>
+        <h3>Programmes</h3>
+        <p>Every accredited programme from Kenya's chartered universities sourced from CUE.</p>
+    </div>
+    <div class="feature">
+        <div class="feature-icon">📍</div>
+        <h3>Locations</h3>
+        <p>Find out where each university's campuses are located across Kenya.</p>
+    </div>
+    <div class="feature">
+        <div class="feature-icon">🏛</div>
+        <h3>Facilities</h3>
+        <p>Libraries, labs, hostels — know what's available before you apply.</p>
+    </div>
+    <div class="feature">
+        <div class="feature-icon">✅</div>
+        <h3>Accredited</h3>
+        <p>All universities are chartered and accredited by CUE Kenya.</p>
+    </div>
+</section>
+{% endblock %}

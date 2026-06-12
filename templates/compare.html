@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}Compare Universities — UniGuide Kenya{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>Compare <em>Universities</em></h1>
+    <p>Pick two universities to see them side by side</p>
+</div>
+
+<!-- Selector form -->
+<div class="compare-selector">
+    <form action="/compare" method="GET" class="compare-form">
+        <div class="compare-dropdowns">
+            <div class="compare-dropdown-group">
+                <label>First University</label>
+                <select name="uni1" class="compare-select" required>
+                    <option value="">Select a university...</option>
+                    {% for u in all_unis %}
+                    <option value="{{ u.name }}"
+                        {{ 'selected' if uni1_name == u.name else '' }}>
+                        {{ u.name | title }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="compare-vs">VS</div>
+
+            <div class="compare-dropdown-group">
+                <label>Second University</label>
+                <select name="uni2" class="compare-select" required>
+                    <option value="">Select a university...</option>
+                    {% for u in all_unis %}
+                    <option value="{{ u.name }}"
+                        {{ 'selected' if uni2_name == u.name else '' }}>
+                        {{ u.name | title }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="compare-btn">Compare →</button>
+    </form>
+</div>
+
+{% if uni1 and uni2 %}
+
+<!-- Results -->
+<div class="compare-results">
+
+    <!-- Header row -->
+    <div class="compare-grid">
+        <div class="compare-label"></div>
+        <div class="compare-uni-header">
+            <span class="badge {{ 'badge-public' if uni1.info.ownership == 'Public' else 'badge-private' }}">
+                {{ uni1.info.ownership }}
+            </span>
+            <h2>{{ uni1.info.name | title }}</h2>
+            {% if uni1.info.website %}
+            <a href="{{ uni1.info.website }}" target="_blank" class="uni-website">
+                🌐 {{ uni1.info.website }}
+            </a>
+            {% endif %}
+        </div>
+        <div class="compare-uni-header">
+            <span class="badge {{ 'badge-public' if uni2.info.ownership == 'Public' else 'badge-private' }}">
+                {{ uni2.info.ownership }}
+            </span>
+            <h2>{{ uni2.info.name | title }}</h2>
+            {% if uni2.info.website %}
+            <a href="{{ uni2.info.website }}" target="_blank" class="uni-website">
+                🌐 {{ uni2.info.website }}
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Overview -->
+    <div class="compare-section-title">Overview</div>
+    <div class="compare-grid compare-row">
+        <div class="compare-label">Ownership</div>
+        <div class="compare-cell">{{ uni1.info.ownership }}</div>
+        <div class="compare-cell">{{ uni2.info.ownership }}</div>
+    </div>
+    <div class="compare-grid compare-row">
+        <div class="compare-label">Total Programmes</div>
+        <div class="compare-cell highlight">{{ uni1.total_programmes }}</div>
+        <div class="compare-cell highlight">{{ uni2.total_programmes }}</div>
+    </div>
+    <div class="compare-grid compare-row">
+        <div class="compare-label">Campuses</div>
+        <div class="compare-cell">{{ uni1.locations | length }}</div>
+        <div class="compare-cell">{{ uni2.locations | length }}</div>
+    </div>
+    <div class="compare-grid compare-row">
+        <div class="compare-label">Facilities</div>
+        <div class="compare-cell">{{ uni1.facilities | length }}</div>
+        <div class="compare-cell">{{ uni2.facilities | length }}</div>
+    </div>
+    <div class="compare-grid compare-row">
+        <div class="compare-label">Email</div>
+        <div class="compare-cell">{{ uni1.info.email or '—' }}</div>
+        <div class="compare-cell">{{ uni2.info.email or '—' }}</div>
+    </div>
+    <div class="compare-grid compare-row">
+        <div class="compare-label">Phone</div>
+        <div class="compare-cell">{{ uni1.info.phone or '—' }}</div>
+        <div class="compare-cell">{{ uni2.info.phone or '—' }}</div>
+    </div>
+
+    <!-- Programmes by type -->
+    <div class="compare-section-title">Programmes by Level</div>
+    {% set all_types = (uni1.by_type.keys() | list + uni2.by_type.keys() | list) | unique | list %}
+    {% for prog_type in ['Undergraduate', 'Masters', 'PhD', 'Postgraduate Diploma', 'Diploma'] %}
+    <div class="compare-grid compare-row">
+        <div class="compare-label">{{ prog_type }}</div>
+        <div class="compare-cell">
+            {% if prog_type in uni1.by_type %}
+                <span class="count-bubble">{{ uni1.by_type[prog_type] | length }}</span>
+            {% else %}
+                <span class="none">—</span>
+            {% endif %}
+        </div>
+        <div class="compare-cell">
+            {% if prog_type in uni2.by_type %}
+                <span class="count-bubble">{{ uni2.by_type[prog_type] | length }}</span>
+            {% else %}
+                <span class="none">—</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    <!-- Locations -->
+    <div class="compare-section-title">Campuses & Locations</div>
+    <div class="compare-grid compare-row align-top">
+        <div class="compare-label">Campuses</div>
+        <div class="compare-cell">
+            {% if uni1.locations %}
+                {% for loc in uni1.locations %}
+                <div class="compare-list-item">📍 {{ loc.campus_name }}</div>
+                {% endfor %}
+            {% else %}
+                <span class="none">No data yet</span>
+            {% endif %}
+        </div>
+        <div class="compare-cell">
+            {% if uni2.locations %}
+                {% for loc in uni2.locations %}
+                <div class="compare-list-item">📍 {{ loc.campus_name }}</div>
+                {% endfor %}
+            {% else %}
+                <span class="none">No data yet</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Facilities -->
+    <div class="compare-section-title">Facilities</div>
+    <div class="compare-grid compare-row align-top">
+        <div class="compare-label">Available</div>
+        <div class="compare-cell">
+            {% if uni1.facilities %}
+                {% for fac in uni1.facilities[:8] %}
+                <div class="compare-list-item">🏛 {{ fac.facility_name }}</div>
+                {% endfor %}
+                {% if uni1.facilities | length > 8 %}
+                <div class="compare-more">+{{ uni1.facilities | length - 8 }} more</div>
+                {% endif %}
+            {% else %}
+                <span class="none">No data yet</span>
+            {% endif %}
+        </div>
+        <div class="compare-cell">
+            {% if uni2.facilities %}
+                {% for fac in uni2.facilities[:8] %}
+                <div class="compare-list-item">🏛 {{ fac.facility_name }}</div>
+                {% endfor %}
+                {% if uni2.facilities | length > 8 %}
+                <div class="compare-more">+{{ uni2.facilities | length - 8 }} more</div>
+                {% endif %}
+            {% else %}
+                <span class="none">No data yet</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- View full profiles -->
+    <div class="compare-profile-links">
+        <a href="/university/{{ uni1.info.name }}" class="profile-link">
+            View Full Profile: {{ uni1.info.name | title }} →
+        </a>
+        <a href="/university/{{ uni2.info.name }}" class="profile-link">
+            View Full Profile: {{ uni2.info.name | title }} →
+        </a>
+    </div>
+
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}UniGuide Kenya{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<nav>
+    <a href="/" class="nav-logo">🎓 UniGuide <em>Kenya</em></a>
+    <div class="nav-links">
+    <a href="/universities">Universities</a>
+    <a href="/compare">Compare</a>
+    <a href="/search">Search</a>
+</div>
+</nav>
+
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<footer>
+    <p>UniGuide Kenya &mdash; Data sourced from the Commission for University Education (CUE)</p>
+</footer>
+
+</body>
+</html>

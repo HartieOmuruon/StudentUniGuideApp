@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Search — UniGuide Kenya{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if query %}Results for <em>"{{ query }}"</em>{% else %}Search{% endif %}</h1>
+    {% if total %}<p>{{ total }} programme{{ 's' if total != 1 else '' }} across {{ results|length }} universit{{ 'ies' if results|length != 1 else 'y' }}</p>{% endif %}
+</div>
+
+<div class="search-layout">
+    <aside class="sidebar">
+        <form action="/search" method="GET">
+            <h3>Filter</h3>
+            <input type="text" name="q" value="{{ query }}" placeholder="Search..." class="sidebar-input">
+            <label>Ownership</label>
+            <select name="ownership" class="sidebar-select">
+                <option value="">All</option>
+                <option value="Public">Public</option>
+                <option value="Private">Private</option>
+            </select>
+            <label>Level</label>
+            <select name="type" class="sidebar-select">
+                <option value="">All Levels</option>
+                <option value="Undergraduate">Undergraduate</option>
+                <option value="Masters">Masters</option>
+                <option value="PhD">PhD</option>
+                <option value="Postgraduate Diploma">Postgraduate Diploma</option>
+                <option value="Diploma">Diploma</option>
+            </select>
+            <button type="submit" class="sidebar-btn">Apply</button>
+        </form>
+    </aside>
+
+    <div class="results">
+        {% if not results %}
+        <div class="empty">
+            <p>No results found. Try different keywords.</p>
+        </div>
+        {% else %}
+        {% for uni in results %}
+        <div class="result-card">
+            <div class="result-header">
+                <div>
+                    <a href="/university/{{ uni.name }}" class="result-name">{{ uni.name | title }}</a>
+                    <div class="result-meta">
+                        <span class="badge {{ 'badge-public' if uni.ownership == 'Public' else 'badge-private' }}">{{ uni.ownership }}</span>
+                        {% if uni.campus_count > 0 %}<span class="pill">📍 {{ uni.campus_count }} campus{{ 'es' if uni.campus_count != 1 else '' }}</span>{% endif %}
+                        {% if uni.facility_count > 0 %}<span class="pill">🏛 {{ uni.facility_count }} facilities</span>{% endif %}
+                    </div>
+                </div>
+                <a href="/university/{{ uni.name }}" class="view-btn">View →</a>
+            </div>
+            <div class="prog-list">
+                {% for p in uni.programmes[:6] %}
+                <div class="prog-row">
+                    <span class="prog-name">{{ p.name }}</span>
+                    <span class="prog-type type-{{ p.type | lower | replace(' ', '-') }}">{{ p.type }}</span>
+                    <span class="prog-year">{{ p.year }}</span>
+                </div>
+                {% endfor %}
+                {% if uni.programmes|length > 6 %}
+                <div class="prog-more">
+                    <a href="/university/{{ uni.name }}">+{{ uni.programmes|length - 6 }} more →</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
